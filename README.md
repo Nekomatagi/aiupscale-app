@@ -4,11 +4,11 @@ Control the AiUpScale engine on your PC and watch your library — the same **Ai
 
 By **Nekomatagi**. Free for noncommercial use (PolyForm Noncommercial 1.0.0, see `LICENSE`).
 
-## Install
+## Install (first time)
 
-1. Open the newest [release](https://github.com/Nekomatagi/aiupscale-app/releases/latest) and download `AiUpScale-Setup-x.y.z.exe`.
-2. Open it. It installs for your Windows user only (no admin) into `%LOCALAPPDATA%\Programs\AiUpScale`, with a Start menu shortcut. The last page has a tick box (on) for a desktop shortcut.
-3. First time only: Windows may say *Windows protected your PC*. Click **More info → Run anyway**. (The installer has no paid Microsoft certificate; see *Is this really mine?* below.)
+1. Claude puts `AiUpScale-Setup-x.y.z.exe` from the newest (private) release in `Videos\AiUpScale\installers`, checked against its `SHA256SUMS.txt`.
+2. Open it. It installs for your Windows user only (no admin) into `%LOCALAPPDATA%\Programs\AiUpScale`, with a Start menu shortcut; the last page has a tick box for a desktop shortcut.
+3. First time only: Windows may say *Windows protected your PC*. Click **More info → Run anyway** (there is no paid Microsoft certificate).
 
 The engine (Docker), your videos and settings stay in `Videos\AiUpScale`. Uninstalling the app never touches them.
 
@@ -18,20 +18,15 @@ Press **▶ Watch** at the top. PLAY opens in its own window and plays straight 
 
 Keys: **Space** or **K** play/pause · **← →** or **J L** 10 s · **F** full screen · **M** sound · **Esc** close.
 
-## Updates (by themselves)
+## Updates (the Buyee Watch way)
 
-- Every 6 hours (and 30 s after start) the app reads `https://nekomatagi.github.io/aiupscale-app/update.json`.
-- A newer version is downloaded next to the app and its **SHA-256 fingerprint** must match the feed. Files are only taken from Nekomatagi's GitHub Pages or this repo's Releases.
-- Then the app shows **Restart to update**. It keeps the old version (`resources.neu.prev`), starts a guard, swaps and restarts.
-- The new version checks itself: **app ✓ · engine ✓ · PLAY ✓**. If it doesn't pass within 2 minutes, the guard puts the old version back and tells you.
-- The history is in `update.log` in the app folder.
+The repo is private, so nothing comes from the internet.
 
-## Is this really mine?
-
-Every release has:
-
-- `SHA256SUMS.txt` — fingerprints. Check a file: `certutil -hashfile AiUpScale-Setup-x.y.z.exe SHA256`
-- A **build proof signed by GitHub** (Sigstore attestation) that the files were built by this repo's workflow on Nekomatagi's account. Check: `gh attestation verify AiUpScale-Setup-x.y.z.exe -R Nekomatagi/aiupscale-app`
+- A merged new version builds a private GitHub Release: installer, `resources.neu`, `update.json`, `SHA256SUMS.txt`.
+- Claude takes it, checks the fingerprints, and puts `update.json` + `resources.neu` in `Videos\AiUpScale\update\app`.
+- Every minute the app looks there. It copies the new file, checks its **SHA-256** against `update.json`, then shows **Restart to update**.
+- It keeps the old version (`resources.neu.prev`), starts a guard, swaps and restarts. The new version checks itself: **app ✓ · engine ✓ · PLAY ✓**. If it doesn't pass within 2 minutes, the guard puts the old version back and tells you.
+- Afterwards the drop folder moves to `update\_installed\app-x.y.z`. The history is in `update.log` in the app folder.
 
 ## Making changes
 

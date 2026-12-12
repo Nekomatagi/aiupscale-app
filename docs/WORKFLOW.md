@@ -6,8 +6,9 @@ Roles: **CEO** (Nekomatagi) decides and tests. **Claude** plans, writes the chan
 2. Claude sends you **a prompt + a patch file** (`aiupscale-app-x.y.z.patch`), already tested.
 3. You give both to Copilot (open a Copilot task on `Nekomatagi/aiupscale-app`, attach the patch, paste the prompt).
 4. Copilot applies the patch on a branch and opens a pull request. The **Test and release** workflow runs: unit tests + a test installer must be green.
-5. Merge the pull request. Because the version number is new, the workflow builds the app, the installer, `SHA256SUMS.txt`, the GitHub-signed build proof, the Release and the update feed.
-6. Within 6 hours (or at the next start) the app on your PC sees the new version, checks its fingerprint and offers **Restart to update**. After the restart it checks itself (app ✓ · engine ✓ · PLAY ✓), or goes back by itself.
+5. Merge the pull request. Because the version number is new, the workflow builds the app, the installer, `update.json`, `SHA256SUMS.txt` and a private Release.
+6. Claude takes the Release, checks `SHA256SUMS.txt` and puts `update.json` + `resources.neu` in `Videos\AiUpScale\update\app`.
+7. Within a minute the app sees it, checks the fingerprint and offers **Restart to update**. After the restart it checks itself (app ✓ · engine ✓ · PLAY ✓), or goes back by itself.
 
 Rules
 

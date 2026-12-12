@@ -2,9 +2,9 @@ name: Test and release
 
 # Every push and pull request runs the tests and builds a test installer.
 # On main, if the version in package.json has no git tag yet, it also:
-#   builds the app, makes the one-file installer, writes SHA-256 fingerprints,
-#   signs a build proof with GitHub (Sigstore attestation, tied to Nekomatagi/aiupscale-app),
-#   publishes a GitHub Release, and updates the self-update feed on GitHub Pages.
+#   builds the app, makes the one-file installer, writes SHA-256 fingerprints and update.json,
+#   and publishes a GitHub Release in this PRIVATE repo. Claude takes the release from there,
+#   checks SHA256SUMS.txt and puts update.json + resources.neu into <AiUpScale>\update\app on the PC.
 # Bump the version (package.json + neutralino.config.json + CHANGELOG.md) to ship.
 
 on:
@@ -15,9 +15,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
-  attestations: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -97,12 +94,6 @@ jobs:
     needs: [test, installer, guard]
     if: needs.test.outputs.release == 'true'
     runs-on: ubuntu-latest
-    concurrency:
-      group: release-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -117,9 +108,9 @@ jobs:
           unzip -o -q nl.zip -d bin && rm nl.zip
           ls bin | head
 
-      - name: Version + update feed into the build
+      - name: Version into the build
         run: |
-          APP_VERSION="${{ needs.test.outputs.version }}" UPDATE_URL="https://nekomatagi.github.io/aiupscale-app/update.json" node scripts/prepare-build.mjs
+          APP_VERSION="${{ needs.test.outputs.version }}" node scripts/prepare-build.mjs
 
       - run: npx neu build --release
 
@@ -143,17 +134,7 @@ jobs:
       - name: SHA-256 fingerprints
         run: |
           V="${{ needs.test.outputs.version }}"
-          cd release && sha256sum "AiUpScale-Setup-$V.exe" resources.neu AiUpScale.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
-
-      # Build proof signed by GitHub (Sigstore): anyone can check the installer came from this repo's workflow:
-      #   gh attestation verify AiUpScale-Setup-x.y.z.exe -R Nekomatagi/aiupscale-app
-      - name: Sign the build proof
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: |
-            release/AiUpScale-Setup-${{ needs.test.outputs.version }}.exe
-            release/resources.neu
-            release/AiUpScale.exe
+          cd release && sha256sum "AiUpScale-Setup-$V.exe" resources.neu AiUpScale.exe update.json > SHA256SUMS.txt && cat SHA256SUMS.txt
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -163,17 +144,10 @@ jobs:
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           body: |
-            **Install:** download `AiUpScale-Setup-${{ needs.test.outputs.version }}.exe` and open it. Already installed? The app updates itself.
-            **Fingerprints (SHA-256):** see `SHA256SUMS.txt`. Check on Windows: `certutil -hashfile AiUpScale-Setup-${{ needs.test.outputs.version }}.exe SHA256`
-            **Build proof:** `gh attestation verify AiUpScale-Setup-${{ needs.test.outputs.version }}.exe -R Nekomatagi/aiupscale-app`
+            **First install:** `AiUpScale-Setup-${{ needs.test.outputs.version }}.exe`. Already installed? Claude puts `update.json` + `resources.neu` in `Videos\AiUpScale\update\app` and the app offers *Restart to update*.
+            **Fingerprints (SHA-256):** `SHA256SUMS.txt`. Check on Windows: `certutil -hashfile AiUpScale-Setup-${{ needs.test.outputs.version }}.exe SHA256`
           files: |
             release/AiUpScale-Setup-${{ needs.test.outputs.version }}.exe
             release/resources.neu
+            release/update.json
             release/SHA256SUMS.txt
-
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: pages
-        uses: actions/deploy-pages@v4
