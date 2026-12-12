@@ -1,0 +1,179 @@
+name: Test and release
+
+# Every push and pull request runs the tests and builds a test installer.
+# On main, if the version in package.json has no git tag yet, it also:
+#   builds the app, makes the one-file installer, writes SHA-256 fingerprints,
+#   signs a build proof with GitHub (Sigstore attestation, tied to Nekomatagi/aiupscale-app),
+#   publishes a GitHub Release, and updates the self-update feed on GitHub Pages.
+# Bump the version (package.json + neutralino.config.json + CHANGELOG.md) to ship.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NEUTRALINO_VERSION: "6.10.0"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      release: ${{ steps.ver.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - id: ver
+        name: Should this push ship a release?
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          CFG=$(node -p "require('./neutralino.config.json').version")
+          if [ "$VERSION" != "$CFG" ]; then echo "::error::package.json ($VERSION) and neutralino.config.json ($CFG) must have the same version."; exit 1; fi
+          grep -q "^## $VERSION" CHANGELOG.md || { echo "::error::CHANGELOG.md needs a '## $VERSION' line."; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref }}" = "refs/heads/main" ] && ! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            echo "release=true" >> "$GITHUB_OUTPUT"; echo "Version $VERSION is new: releasing."
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"; echo "Version $VERSION already released (or not on main): tests only."
+          fi
+
+  installer:
+    # Every push and pull request: the installer script must build (with stand-in files).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build a test installer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          mkdir -p /tmp/stage && cd /tmp/stage
+          for f in AiUpScale.exe resources.neu monitor.ps1 perf.ps1 update-guard.ps1 README.txt LICENSE THIRD-PARTY-NOTICES.md; do echo stand-in > $f; done
+          cd "$GITHUB_WORKSPACE"
+          makensis -V2 -DVERSION=0.0.0 -DSRC=/tmp/stage -DICON="$PWD/scripts/app.ico" -DOUT=/tmp/AiUpScale-Setup-test.exe scripts/installer.nsi
+          ls -l /tmp/AiUpScale-Setup-test.exe
+
+  guard:
+    # The update guard (PowerShell) on GitHub's runner: goes back when the new version stays silent, stands down when it passed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard goes back when the new version never says OK
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'app1'; New-Item -ItemType Directory -Force $d | Out-Null
+          Set-Content (Join-Path $d 'resources.neu') 'NEW'; Set-Content (Join-Path $d 'resources.neu.prev') 'OLD'
+          ./windows/update-guard.ps1 -AppDir $d -Want '9.9.9' -Wait 3
+          if ((Get-Content (Join-Path $d 'resources.neu')) -ne 'OLD') { throw 'old version was not restored' }
+          if (-not (Test-Path (Join-Path $d 'update-failed.json'))) { throw 'no update-failed.json' }
+          Get-Content (Join-Path $d 'update.log')
+      - name: Guard stands down when the new version passed
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'app2'; New-Item -ItemType Directory -Force $d | Out-Null
+          Set-Content (Join-Path $d 'resources.neu') 'NEW'; Set-Content (Join-Path $d 'resources.neu.prev') 'OLD'
+          Set-Content (Join-Path $d 'update-ok.json') '{"version":"9.9.9"}'
+          ./windows/update-guard.ps1 -AppDir $d -Want '9.9.9' -Wait 10
+          if ((Get-Content (Join-Path $d 'resources.neu')) -ne 'NEW') { throw 'new version was replaced' }
+          if (Test-Path (Join-Path $d 'update-failed.json')) { throw 'should not have failed' }
+
+  release:
+    needs: [test, installer, guard]
+    if: needs.test.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+
+      - name: Download Neutralino binaries
+        run: |
+          mkdir -p bin
+          curl -sSL --fail -o nl.zip "https://github.com/neutralinojs/neutralinojs/releases/download/v${NEUTRALINO_VERSION}/neutralinojs-v${NEUTRALINO_VERSION}.zip"
+          unzip -o -q nl.zip -d bin && rm nl.zip
+          ls bin | head
+
+      - name: Version + update feed into the build
+        run: |
+          APP_VERSION="${{ needs.test.outputs.version }}" UPDATE_URL="https://nekomatagi.github.io/aiupscale-app/update.json" node scripts/prepare-build.mjs
+
+      - run: npx neu build --release
+
+      - name: Icon inside AiUpScale.exe
+        continue-on-error: true
+        run: |
+          EXE=$(ls dist/*/*-win_x64.exe | head -1)
+          npx --yes resedit-cli@2 --in "$EXE" --out "$EXE.new" --icon 1,scripts/app.ico \
+            --company-name "Nekomatagi" --file-description "AiUpScale" --product-name "AiUpScale" \
+            --file-version "${{ needs.test.outputs.version }}.0" --product-version "${{ needs.test.outputs.version }}.0" && mv "$EXE.new" "$EXE"
+
+      - run: node scripts/package.mjs
+
+      - name: Build the installer
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nsis
+          V="${{ needs.test.outputs.version }}"
+          makensis -V2 -DVERSION="$V" -DSRC="$PWD/release/AiUpScale" -DICON="$PWD/scripts/app.ico" -DOUT="$PWD/release/AiUpScale-Setup-$V.exe" scripts/installer.nsi
+          cp release/AiUpScale/AiUpScale.exe release/AiUpScale.exe
+
+      - name: SHA-256 fingerprints
+        run: |
+          V="${{ needs.test.outputs.version }}"
+          cd release && sha256sum "AiUpScale-Setup-$V.exe" resources.neu AiUpScale.exe > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      # Build proof signed by GitHub (Sigstore): anyone can check the installer came from this repo's workflow:
+      #   gh attestation verify AiUpScale-Setup-x.y.z.exe -R Nekomatagi/aiupscale-app
+      - name: Sign the build proof
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release/AiUpScale-Setup-${{ needs.test.outputs.version }}.exe
+            release/resources.neu
+            release/AiUpScale.exe
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.test.outputs.version }}
+          name: AiUpScale ${{ needs.test.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          body: |
+            **Install:** download `AiUpScale-Setup-${{ needs.test.outputs.version }}.exe` and open it. Already installed? The app updates itself.
+            **Fingerprints (SHA-256):** see `SHA256SUMS.txt`. Check on Windows: `certutil -hashfile AiUpScale-Setup-${{ needs.test.outputs.version }}.exe SHA256`
+            **Build proof:** `gh attestation verify AiUpScale-Setup-${{ needs.test.outputs.version }}.exe -R Nekomatagi/aiupscale-app`
+          files: |
+            release/AiUpScale-Setup-${{ needs.test.outputs.version }}.exe
+            release/resources.neu
+            release/SHA256SUMS.txt
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@v4
