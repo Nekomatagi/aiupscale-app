@@ -16,7 +16,7 @@ test("one version everywhere", () => {
 });
 
 test("the app may do what the updater and Watch need (and no more)", () => {
-  for (const a of ["window.create", "app.restartProcess", "filesystem.readFile", "filesystem.writeFile", "filesystem.appendFile", "os.execCommand"]) {
+  for (const a of ["window.create", "window.setFullScreen", "window.exitFullScreen", "app.restartProcess", "filesystem.readFile", "filesystem.writeFile", "filesystem.appendFile", "os.execCommand"]) {
     assert.ok(cfg.nativeAllowList.includes(a), a);
   }
   assert.ok(!cfg.nativeAllowList.some((a) => a.endsWith(".*")), "no wildcards");
@@ -56,4 +56,10 @@ test("nothing private in the repo (no keys, passwords, personal email, PLAY key)
     assert.doesNotMatch(s, /tv_key"\s*:\s*"[\w-]{10,}/, f);
     assert.doesNotMatch(s, /(api[_-]?key|password)\s*[:=]\s*["'][^"'\s]{8,}/i, f);
   }
+});
+
+test("Watch window: PLAY inside a frame that may go full screen", () => {
+  const html = read("resources/watch.html");
+  assert.match(html, /<iframe[^>]+allow="fullscreen/);
+  assert.match(read("resources/js/app.js"), /window\.create\(`\/watch\.html\?u=\$\{encodeURIComponent\(r\.url\)\}`/);
 });

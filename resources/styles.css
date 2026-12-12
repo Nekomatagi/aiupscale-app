@@ -314,3 +314,13 @@ button:focus-visible,.chip:focus-visible,select:focus-visible,input:focus-visibl
 .upd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 0;padding:9px 12px;border:1px solid var(--blue);border-radius:12px;font-size:13px;color:var(--ink);background:rgba(152,200,203,.07)}
 .upd b{color:var(--blue)}
 .upd[hidden]{display:none}
+
+/* app 0.19.2: update pop-up */
+.updm{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+.updm[hidden]{display:none}
+.updm .card{width:min(380px,calc(100vw - 40px));background:var(--card,#232628);border:1px solid var(--blue);border-radius:18px;padding:20px 20px 16px;color:var(--ink)}
+.updm .k{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.updm h3{margin:4px 0 10px;font-size:20px}
+.updm ul{margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.5;opacity:.9}
+.updm .t{margin:0 0 14px;font-size:12px;opacity:.7}
+.updm .b{display:flex;justify-content:flex-end;gap:8px}.updm .b .act{font-size:13px;padding:6px 14px}

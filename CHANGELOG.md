@@ -1,5 +1,8 @@
 # Changelog (AiUpScale Windows app)
 
+## 0.19.2
+A pop-up tells you when an update is ready: what's new, how long it takes, Install now or Later. Watch: full screen now fills the whole screen. After an update, the app says how many seconds it took.
+
 ## 0.19.1
 First release. The repo stays private, so updates work the Buyee Watch way: Claude takes each release from GitHub, checks `SHA256SUMS.txt`, and puts `update.json` + `resources.neu` in `Videos\AiUpScale\update\app`. The app looks there every minute, checks the SHA-256 again, shows **Restart to update**, keeps the old version, checks itself after the restart (app, engine, PLAY) and goes back by itself if the check fails. No public web pages, no downloads from the internet. Also in this version: **▶ Watch** (PLAY in its own window) and the one-file installer (Start menu shortcut, desktop shortcut ticked on the last page).
 

@@ -22,6 +22,20 @@
     try { await Neutralino.filesystem.appendFile(`${FS_DIR()}/update.log`, `[${new Date().toISOString().slice(0, 19).replace("T", " ")}] ${line}\r\n`); } catch (e) { /* log is only a help */ }
   }
 
+  // the pop-up: what's new, how long it takes, Install now / Later (Later keeps the bar at the top)
+  let asked = "";
+  function popup() {
+    let m = document.getElementById("updm");
+    if (!st.ready || asked === st.ready.version) { if (m && !st.busy) m.hidden = true; return; }
+    if (!m) { m = document.createElement("div"); m.id = "updm"; m.className = "updm"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); document.body.appendChild(m); }
+    const u = st.ready, notes = String(u.notes || "").split(/(?<=\.)\s+/).filter(Boolean).slice(0, 3);
+    m.innerHTML = `<div class="card"><p class="k">Update ready</p><h3>AiUpScale ${esc(u.version)}</h3>
+      ${notes.length ? `<ul>${notes.map((n) => `<li>${esc(n.replace(/\*\*|`/g, ""))}</li>`).join("")}</ul>` : ""}
+      <p class="t">Takes about 3 seconds. The engine and your videos keep running.</p>
+      <div class="b"><button class="act" data-upd="later">Later</button><button class="act blue${st.busy === "install" ? " pend" : ""}" data-upd="install">Install now</button></div></div>`;
+    m.hidden = false;
+  }
+
   function paint() {
     const b = $u(); if (!b) return;
     let h = "";
@@ -30,6 +44,7 @@
     else if (st.busy === "get") h = `<span class="pend">Checking version ${esc(st.found.version)}…</span>`;
     else if (st.note) h = `<span>${st.note}</span><button class="act" data-upd="hide">OK</button>`;
     b.innerHTML = h; b.hidden = !h;
+    popup();
   }
 
   // ---- 1 + 2: a newer version in the drop folder? copy it and check its fingerprint ----
@@ -95,14 +110,16 @@
     await writeJson("update-ok.json", { version: VERSION, at: Date.now(), checks });
     await writeJson("update-pending.json", {});
     try { await sh(U.fileAway({ dropDir: await dropDir(), version: VERSION })); } catch (e) {}   // not offered again
-    log(`${VERSION} passed its check: ${U.checkLine(checks)}`);
-    st.note = `Updated to ${VERSION} · ${U.checkLine(checks)}`; paint();
+    const secs = pend.at ? Math.max(0.1, (Date.now() - pend.at) / 1000).toFixed(1) : "";
+    log(`${VERSION} passed its check${secs ? ` (${secs} s)` : ""}: ${U.checkLine(checks)}`);
+    st.note = `Updated to ${VERSION}${secs ? ` in ${secs} s` : ""} · ${U.checkLine(checks)}`; paint();
   }
 
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-upd]"); if (!b) return;
     if (b.dataset.upd === "install") { b.classList.add("pend"); install(); }
     if (b.dataset.upd === "hide") { st.note = ""; paint(); }
+    if (b.dataset.upd === "later") { asked = st.ready ? st.ready.version : ""; paint(); }
   });
   window.AiuUpdate = { check, install, afterStart, state: st };
   setTimeout(afterStart, 1500);

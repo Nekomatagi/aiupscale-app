@@ -73,7 +73,7 @@ async function openWatch() {
     const r = await engine("tv local");
     if (!r || !r.url) throw new Error("no link");
     try {
-      await Neutralino.window.create(r.url, { title: "AiUpScale PLAY", width: 1280, height: 780, minWidth: 640, minHeight: 420, center: true,
+      await Neutralino.window.create(`/watch.html?u=${encodeURIComponent(r.url)}`, { title: "AiUpScale PLAY", width: 1280, height: 780, minWidth: 640, minHeight: 420, center: true,
         icon: "/resources/icons/app.png", enableInspector: false, exitProcessOnClose: true });
     } catch (e) { await openUrl(r.url); }               // no window: the default browser plays it too
   } catch (e) { $("msg").textContent = "The engine isn't answering yet, so Watch can't open. Is Docker running?"; }
