@@ -37,3 +37,8 @@ test("nobody else can make the window full screen", async () => {
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(w.calls, []);
 });
+
+test("the loading note never stays on top of PLAY (it caught every click in 0.19.3)", () => {
+  const html = fs.readFileSync(fileURLToPath(new URL("../resources/watch.html", import.meta.url)), "utf8");
+  assert.match(html, /#msg\[hidden\]\s*\{\s*display:\s*none/);
+});

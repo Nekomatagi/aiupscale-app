@@ -1,5 +1,8 @@
 # Changelog (AiUpScale Windows app)
 
+## 0.19.4
+Fix: the Watch window no longer freezes on "Opening your library…". "Updated in N s" now shows the real restart time.
+
 ## 0.19.3
 New Devices card: who may use PLAY, with Allow and Block (new devices wait there until you allow them). An update waiting when the app starts installs itself right away. The Watch window shows the app version.
 
