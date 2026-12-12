@@ -23,8 +23,11 @@ test("the app may do what the updater and Watch need (and no more)", () => {
   assert.equal(cfg.modes.window.enableInspector, false);
 });
 
-test("update feed is empty in git (CI fills it with Nekomatagi's Pages address)", () => {
-  assert.equal(cfg.globalVariables.UPDATE_URL, "");
+test("private repo: no public update address anywhere", () => {
+  assert.equal(cfg.globalVariables, undefined);
+  for (const f of ["resources/js/update.js", "resources/js/update-core.js", "scripts/package.mjs", ".github/workflows/release.yml"]) {
+    assert.doesNotMatch(read(f), /github\.io|attest|deploy-pages/, f);
+  }
 });
 
 test("the page loads the updater after app.js", () => {

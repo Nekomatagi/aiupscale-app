@@ -1,6 +1,6 @@
-// AiUpScale self-update (Neutralino side). Pure rules live in update-core.js.
-// 1. Every 6 h (and 30 s after start): read the feed on Nekomatagi's GitHub Pages.
-// 2. A newer version: download it next to the app and check its SHA-256 fingerprint. Only then show "Restart to update".
+// AiUpScale self-update (Neutralino side), the Buyee Watch way. Pure rules live in update-core.js.
+// 1. Every minute (and 20 s after start): look in the drop folder <AiUpScale>\update\app\ (Claude puts releases there).
+// 2. A newer version: copy it next to the app and check its SHA-256 fingerprint. Only then show "Restart to update".
 // 3. Restart to update: keep the old version as resources.neu.prev, start the guard, swap, restart.
 // 4. The new version checks itself (app + page, then engine + PLAY) and writes update-ok.json.
 //    No ok within 2 minutes -> the guard puts the old version back.
@@ -8,7 +8,8 @@
   const U = window.AiuUpdateCore;
   const APP_DIR = () => U.winDir(window.NL_PATH || "");
   const FS_DIR = () => String(window.NL_PATH || "").replace(/\\/g, "/").replace(/\/+$/, "");
-  const feedUrl = () => (window.NL_UPDATE_URL || "").trim();
+  const dropDir = async () => U.winDir(await root()) + "\\update\\app";
+  const dropFs = async () => (await dropDir()).replace(/\\/g, "/");
   const st = { found: null, ready: null, busy: "", note: "" };
   const $u = () => document.getElementById("upd");
 
@@ -26,27 +27,28 @@
     let h = "";
     if (st.busy === "install") h = `<span>Updating to ${esc(st.ready.version)}…</span>`;
     else if (st.ready) h = `<span><b>Version ${esc(st.ready.version)} is ready</b> · fingerprint checked</span><button class="act blue${st.busy ? " pend" : ""}" data-upd="install">Restart to update</button>`;
-    else if (st.busy === "get") h = `<span class="pend">Getting version ${esc(st.found.version)}…</span>`;
+    else if (st.busy === "get") h = `<span class="pend">Checking version ${esc(st.found.version)}…</span>`;
     else if (st.note) h = `<span>${st.note}</span><button class="act" data-upd="hide">OK</button>`;
     b.innerHTML = h; b.hidden = !h;
   }
 
-  // ---- 1 + 2: look for a newer version, fetch it, check its fingerprint ----
+  // ---- 1 + 2: a newer version in the drop folder? copy it and check its fingerprint ----
+  let refused = "";
   async function check() {
-    if (!feedUrl() || st.busy || st.ready) return;
+    if (st.busy || st.ready) return;
+    let feed;
+    try { feed = JSON.parse(await Neutralino.filesystem.readFile(`${await dropFs()}/update.json`)); } catch (e) { return; }   // nothing waiting
     try {
-      const r = await sh(`curl.exe -sSL --fail --max-time 20 "${feedUrl()}?t=${Date.now()}"`);
-      if (r.exitCode !== 0) return;
-      const c = U.checkFeed(JSON.parse(r.stdOut || "{}"), VERSION);
-      if (!c.ok) { if (c.why !== "up to date") log(`feed refused: ${c.why}`); return; }
+      const c = U.checkFeed(feed, VERSION);
+      if (!c.ok) { if (c.why !== "up to date" && refused !== c.why) { refused = c.why; log(`drop folder refused: ${c.why}`); } return; }
       st.found = c.update; st.busy = "get"; paint();
-      const plan = U.installPlan({ appDir: APP_DIR(), url: c.update.url, sha256: c.update.sha256, version: c.update.version });
+      const plan = U.installPlan({ appDir: APP_DIR(), dropDir: await dropDir(), sha256: c.update.sha256, version: c.update.version });
       for (const p of plan.slice(0, 2)) {
         const x = await sh(p.cmd);
         if (x.exitCode !== 0) throw new Error(`${p.step} failed`);
         if (p.expect && U.parseCertutil(x.stdOut) !== p.expect) throw new Error("fingerprint doesn't match the feed - file not used");
       }
-      st.ready = c.update; log(`${c.update.version} downloaded, fingerprint ${c.update.sha256.slice(0, 12)}… matches`);
+      st.ready = c.update; log(`${c.update.version} found in update\\app, fingerprint ${c.update.sha256.slice(0, 12)}… matches`);
     } catch (e) { log(`update ${st.found && st.found.version} not used: ${e.message}`); st.found = null; }
     st.busy = ""; paint();
   }
@@ -55,7 +57,7 @@
   async function install() {
     if (!st.ready || st.busy) return;
     st.busy = "install"; paint();
-    const u = st.ready, plan = U.installPlan({ appDir: APP_DIR(), url: u.url, sha256: u.sha256, version: u.version });
+    const u = st.ready, plan = U.installPlan({ appDir: APP_DIR(), dropDir: await dropDir(), sha256: u.sha256, version: u.version });
     try {
       await writeJson("update-ok.json", { version: "none" });
       await writeJson("update-pending.json", { from: VERSION, to: u.version, at: Date.now() });
@@ -92,6 +94,7 @@
     if (!U.passed(checks)) { log(`${VERSION} check failed: ${JSON.stringify(checks)}`); return; }   // the guard will roll back
     await writeJson("update-ok.json", { version: VERSION, at: Date.now(), checks });
     await writeJson("update-pending.json", {});
+    try { await sh(U.fileAway({ dropDir: await dropDir(), version: VERSION })); } catch (e) {}   // not offered again
     log(`${VERSION} passed its check: ${U.checkLine(checks)}`);
     st.note = `Updated to ${VERSION} · ${U.checkLine(checks)}`; paint();
   }
@@ -103,5 +106,5 @@
   });
   window.AiuUpdate = { check, install, afterStart, state: st };
   setTimeout(afterStart, 1500);
-  setTimeout(check, 30e3); setInterval(check, 6 * 3600e3);
+  setTimeout(check, 20e3); setInterval(check, 60e3);
 })();
