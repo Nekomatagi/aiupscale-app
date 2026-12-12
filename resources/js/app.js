@@ -779,3 +779,29 @@ $("qrClose").onclick = () => { $("qrDlg").hidden = true; };
 $("qrCopy").onclick = () => { const b = $("qrCopy"); b.classList.add("pend");
   Neutralino.clipboard.writeText($("qrUrl").textContent).then(() => { b.textContent = "Copied ✓"; }).catch(() => { b.textContent = "Couldn't copy. Select the link above."; }).finally(() => b.classList.remove("pend")); };
 let phLast = Date.now(); setInterval(() => { if (phWork) return; const every = phoneNet.state === "ready" ? 600e3 : 60e3; if (Date.now() - phLast >= every) { phLast = Date.now(); setupPhone(); } }, 15e3);
+
+
+// ---- Devices (app 0.19.3): who may use PLAY. New ones wait here; only this PC can let them in. ----
+let devWork = "";
+function devAgo(t) { if (!t) return "never"; const s = Date.now() / 1000 - t; return s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; }
+async function devices() {
+  let r; try { r = await engine("devices"); } catch (e) { return; }
+  const list = (r && r.devices) || [], box = $("devs");
+  if (!list.length) { box.innerHTML = `<p class="hint">No phone or other device has used PLAY yet.</p>`; return; }
+  box.innerHTML = list.map((d) => {
+    const c = d.counts || {}, st = d.state, k = esc(d.ip);
+    const tag = st === "allowed" ? `<span class="dtag ok">Allowed</span>` : st === "blocked" ? `<span class="dtag no">Blocked</span>` : `<span class="dtag wait">Waiting for you</span>`;
+    const btn = (a, label, blue) => `<button class="act${blue ? " blue" : ""}${devWork === a + k ? " pend" : ""}" data-dev="${a}" data-ip="${k}">${label}</button>`;
+    return `<div class="item dev ${st}"><div class="dl"><b>${esc(d.name || "Device")}</b> ${tag}
+      <span class="hint">${k} · ${esc(d.ua || "?")}${d.login ? " · " + esc(d.login) : ""} · last ${devAgo(d.last)}</span>
+      <span class="hint">looked ${c.look || 0} · played ${c.use || 0} · copied ${c.copy || 0}</span></div>
+      <div class="da">${st !== "allowed" ? btn("allow", "Allow", true) : ""}${st !== "blocked" ? btn("block", "Block") : ""}</div></div>`;
+  }).join("");
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-dev]"); if (!b) return;
+  const a = b.dataset.dev, ip = b.dataset.ip; devWork = a + ip; b.classList.add("pend");
+  try { await engine(`devices ${a} ${ip}`); } catch (e2) {}
+  devWork = ""; devices();
+});
+setTimeout(devices, 3000); setInterval(devices, 30e3);

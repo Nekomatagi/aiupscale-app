@@ -1,5 +1,8 @@
 # Changelog (AiUpScale Windows app)
 
+## 0.19.3
+New Devices card: who may use PLAY, with Allow and Block (new devices wait there until you allow them). An update waiting when the app starts installs itself right away. The Watch window shows the app version.
+
 ## 0.19.2
 A pop-up tells you when an update is ready: what's new, how long it takes, Install now or Later. Watch: full screen now fills the whole screen. After an update, the app says how many seconds it took.
 

@@ -324,3 +324,11 @@ button:focus-visible,.chip:focus-visible,select:focus-visible,input:focus-visibl
 .updm ul{margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.5;opacity:.9}
 .updm .t{margin:0 0 14px;font-size:12px;opacity:.7}
 .updm .b{display:flex;justify-content:flex-end;gap:8px}.updm .b .act{font-size:13px;padding:6px 14px}
+
+/* app 0.19.3: Devices */
+.dev{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dev .dl{display:flex;flex-direction:column;gap:2px;min-width:0}.dev .dl .hint{margin:0}
+.dev .da{display:flex;gap:6px;flex:0 0 auto}
+.dev.waiting{border-color:var(--blue)}
+.dtag{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-left:6px}
+.dtag.ok{color:var(--blue);background:rgba(152,200,203,.12)}.dtag.no{color:#f08a8a;background:rgba(240,138,138,.12)}.dtag.wait{color:#101213;background:var(--blue)}
