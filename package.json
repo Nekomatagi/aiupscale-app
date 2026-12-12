@@ -1,0 +1,14 @@
+{
+  "name": "aiupscale-app",
+  "version": "0.19.0",
+  "private": true,
+  "description": "AiUpScale desktop app for Windows: control the AI video engine and watch your library.",
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "test": "node --test",
+    "build": "neu build --release"
+  },
+  "devDependencies": {
+    "@neutralinojs/neu": "11.8.0"
+  }
+}

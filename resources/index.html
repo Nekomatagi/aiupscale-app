@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AiUpScale</title><link rel="stylesheet" href="styles.css"></head>
+<body><div class="wrap">
+  <div class="topbar">
+    <span class="status"><span class="dot" id="dot"></span><span id="st">Connecting…</span></span>
+    <span class="acts"><button class="act blue watch" id="watchBtn" title="Watch your library on this PC">▶ Watch</button><button class="act game" id="gameBtn" title="Gaming mode">🎮 Gaming mode</button>
+    <button class="icon-btn" id="folderBtn" title="Open finished videos" aria-label="Open finished videos">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </button></span>
+  </div>
+  <div class="upd" id="upd" hidden></div>
+  <p class="kick">Sharper and smoother. The scene stays as it is.</p>
+  <h1>AiUpScale</h1>
+
+  <section>
+    <h2>Output</h2>
+    <div class="presets" id="presets"></div>
+    <p class="hint" id="screenNote"></p>
+    <div class="presets" id="sets" style="margin-top:6px" hidden></div>
+  </section>
+
+  <section>
+    <div class="row-head"><h2>Inbox</h2></div>
+    <div id="summary"></div>
+    <button class="main-btn" id="btn">Review</button>
+    <div class="links under"><button class="link" id="selAll" hidden>Select all</button><button class="link" id="openInbox">Open inbox folder</button></div>
+    <p class="msg" id="msg"></p>
+    <div id="inbox"><p class="hint">Loading…</p></div>
+  </section>
+
+
+
+  <section id="overallWrap" hidden><div id="overall"></div></section>
+
+  <section id="nowWrap" hidden>
+    <div class="row-head"><h2>Working</h2></div>
+    <div id="now"></div></section>
+  <section id="doneWrap"><div class="row-head"><h2>Finished</h2><button class="link" id="openDone">Open export folder</button></div><div id="done"><p class="hint">Finished videos appear here.</p></div></section>
+  <section>
+    <div class="row-head"><h2>Phone</h2></div>
+    <div id="em" class="tgrow"><p class="hint">Loading…</p></div>
+    <div id="ph" class="tgrow" style="margin-top:8px"><div class="tgtxt"><b>Watch on your phone</b><span>Checking Tailscale…</span></div></div>
+  </section>
+
+  <section>
+    <div class="row-head"><h2>This PC</h2><span class="hint" id="perfHint"></span></div>
+    <div class="perf" id="perf"></div>
+    <div class="legend"><span><i style="background:var(--blue);opacity:.6"></i>Whole PC</span><span><i style="background:#a4161a"></i>AiUpScale</span></div>
+    <p class="perf-note">Live usage can take a moment to appear. The GPU layer starts with each new video.</p>
+  </section>
+
+  <p class="ver" id="ver"></p>
+</div>
+<div class="dialog" id="gameDlg" hidden><div class="dlg-card">
+  <h3>Gaming mode</h3>
+  <p id="gameTxt">The engine will hold the queue so your game gets the whole GPU.</p>
+  <div class="dlg-col" id="gameOpts"></div>
+  <button class="link" id="gameCancel" style="margin-top:6px">Not now</button>
+</div></div>
+<div class="dialog" id="qrDlg" hidden><div class="dlg-card" style="text-align:center">
+  <h3>Open AiUpScale PLAY on your iPhone</h3>
+  <p>Point the iPhone camera at this code and tap the link. In Safari, tap Share › Add to Home Screen.</p>
+  <div id="qrBox" class="qrbox"></div>
+  <p class="num" id="qrUrl" style="font-size:12px;word-break:break-all;margin:12px 0 8px;user-select:text"></p>
+  <div class="dlg-col"><button class="act blue" id="qrCopy">Copy link</button><button class="link" id="qrClose">Close</button></div>
+</div></div>
+<div class="dialog" id="emDlg" hidden><div class="dlg-card">
+  <h3>Email alerts</h3>
+  <p>Your Gmail sends you an email when a video is done. It uses a separate App password, not your real one. Takes about a minute.</p>
+  <div id="emSteps"></div>
+  <p class="msg" id="emMsg" style="text-align:left"></p>
+  <button class="link" id="emClose" style="margin-top:6px">Close</button>
+</div></div>
+<script src="js/neutralino.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/app.js"></script>
+<script src="js/update-core.js"></script>
+<script src="js/update.js"></script>
+</body></html>

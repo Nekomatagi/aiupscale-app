@@ -1,0 +1,55 @@
+{
+  "$schema": "https://raw.githubusercontent.com/neutralinojs/neutralinojs/main/schemas/neutralino.config.schema.json",
+  "applicationId": "nekomatagi.aiupscale",
+  "version": "0.19.0",
+  "defaultMode": "window",
+  "port": 0,
+  "documentRoot": "/resources/",
+  "url": "/",
+  "enableServer": true,
+  "enableNativeAPI": true,
+  "tokenSecurity": "one-time",
+  "logging": {
+    "enabled": false,
+    "writeToLogFile": false
+  },
+  "nativeAllowList": [
+    "app.exit",
+    "os.execCommand",
+    "os.getEnv",
+    "window.setTitle",
+    "computer.getMemoryInfo",
+    "os.spawnProcess",
+    "os.updateSpawnedProcess",
+    "computer.getDisplays",
+    "window.create",
+    "app.restartProcess",
+    "filesystem.readFile",
+    "filesystem.writeFile",
+    "filesystem.appendFile"
+  ],
+  "modes": {
+    "window": {
+      "title": "AiUpScale",
+      "width": 560,
+      "height": 900,
+      "minWidth": 400,
+      "minHeight": 600,
+      "center": true,
+      "icon": "/resources/icons/app.png",
+      "enableInspector": false,
+      "resizable": true
+    }
+  },
+  "cli": {
+    "binaryName": "AiUpScale",
+    "resourcesPath": "/resources/",
+    "extensionsPath": "/extensions/",
+    "clientLibrary": "/resources/js/neutralino.js",
+    "binaryVersion": "6.10.0",
+    "clientVersion": "6.10.0"
+  },
+  "globalVariables": {
+    "UPDATE_URL": ""
+  }
+}
