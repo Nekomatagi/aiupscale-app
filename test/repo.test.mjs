@@ -63,3 +63,13 @@ test("Watch window: PLAY inside a frame that may go full screen", () => {
   assert.match(html, /<iframe[^>]+allow="fullscreen/);
   assert.match(read("resources/js/app.js"), /window\.create\(`\/watch\.html\?u=\$\{encodeURIComponent\(r\.url\)\}`/);
 });
+
+test("0.19.5: version line sits at the top; Watch button tooltip names the PLAY version and update time", () => {
+  const html = read("resources/index.html");
+  assert.ok(html.indexOf('id="ver"') > 0 && html.indexOf('id="ver"') < html.indexOf('id="upd"'), "version line must come before the update bar");
+  assert.ok(html.indexOf('id="ver"') < html.indexOf('This PC'), "version line must come before the This PC card");
+  const js = read("resources/js/app.js");
+  assert.match(js, /AiUpScale PLAY \$\{pl\.version\} · updated/);
+  assert.match(js, /\$\("watchBtn"\)/);
+  assert.match(js, /App \$\{VERSION\}.*Engine & PLAY \$\{s\.play\.version\}/);
+});

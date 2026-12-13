@@ -113,6 +113,10 @@ function drawPresets(p) {
     $("presets").appendChild(b);
   }
 }
+function finAtFull(t) {                 // "13 Dec 09:09": always the date, so "updated" is clear
+  const d = new Date(t * 1000);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + d.toTimeString().slice(0, 5);
+}
 function finAt(t) {                     // "16:01" today, "8 Dec 16:01" before
   const d = new Date(t * 1000), n = new Date(), hhmm = d.toTimeString().slice(0, 5);
   return d.toDateString() === n.toDateString() ? hhmm : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + hhmm;
@@ -277,7 +281,9 @@ function paint() {
       <span class="acts"><button class="act star${d.star ? " on" : ""}${pend(d.id, "star")}" data-a="star" data-n="${esc(d.id)}" data-v="${d.star ? "off" : "on"}" title="${d.star ? "Kept: the original is never moved to the trash. Click to undo." : "Keep the original for good (never moved to the trash)"}">★</button><button class="act" data-a="open" data-f="${esc(d.file)}">Open</button><button class="act${pend(d.id, "redo")}" data-a="redo" data-n="${esc(d.id)}" title="Same settings, latest engine, end of the queue">Redo</button></span></div></div>`).join("")
     + (s.failed ? `<p class="sub" style="color:var(--warn)">${s.failed} file${s.failed > 1 ? "s" : ""} failed · see ${esc(inbDir())}\\_failed</p>` : "");
   $("doneWrap").hidden = false;
-  $("ver").textContent = `AiUpScale ${VERSION} · Videos ${s.used_gb} of ${s.budget_gb} GB · Engine ${s.engine_gb ?? "?"} of ${s.engine_budget_gb ?? 75} GB`;
+  { const pl = s.play, b = $("watchBtn");     // 0.19.5: hover the Watch button -> which PLAY is installed, and when
+    b.title = pl && pl.version ? `AiUpScale PLAY ${pl.version} · updated ${pl.updated ? finAtFull(pl.updated) : "?"}` : "Watch your library on this PC"; }
+  $("ver").textContent = `App ${VERSION}${s.play && s.play.version ? ` · Engine & PLAY ${s.play.version}` : ""} · Videos ${s.used_gb} of ${s.budget_gb} GB · AI models ${s.engine_gb ?? "?"} of ${s.engine_budget_gb ?? 75} GB`;
   const full = s.used_gb > s.budget_gb ? "Video folder is over its 50 GB budget. Work is paused."
     : (s.engine_gb > s.engine_budget_gb ? `Engine disk is over ${s.engine_budget_gb} GB. Work is paused.` : "");
   if (full) $("msg").textContent = full;

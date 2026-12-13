@@ -1,5 +1,8 @@
 # Changelog (AiUpScale Windows app)
 
+## 0.19.5
+The version line (app, videos, engine disk) is now at the top of the window. The line now reads "App x · Engine & PLAY y · Videos … · AI models …", so the two version numbers are clearly named. Hover the Watch button to see which AiUpScale PLAY version is installed and when it was updated.
+
 ## 0.19.4
 Fix: the Watch window no longer freezes on "Opening your library…". "Updated in N s" now shows the real restart time.
 
