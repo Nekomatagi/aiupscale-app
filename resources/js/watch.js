@@ -10,7 +10,8 @@
   try { Neutralino.init(); } catch (e) {}
   const u = new URLSearchParams(location.search).get("u");
   const f = document.getElementById("tv"), msg = document.getElementById("msg");
-  if (W.allowed(u)) { f.src = u; f.addEventListener("load", () => { msg.hidden = true; }); }
+  const ver = /^\d+\.\d+\.\d+$/.test(window.NL_APPVERSION || "") ? `&app=${window.NL_APPVERSION}` : "";   // PLAY shows the app's version too
+  if (W.allowed(u)) { f.src = u + ver; f.addEventListener("load", () => { msg.hidden = true; }); }
   else msg.textContent = "This window only shows AiUpScale PLAY from this PC.";
   window.addEventListener("message", (e) => {
     if (!W.allowed(u) || e.source !== f.contentWindow || e.origin !== new URL(u).origin) return;   // only PLAY may ask

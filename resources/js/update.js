@@ -97,21 +97,31 @@
       await writeJson("update-failed.json", {}); paint();
     }
     const pend = await readJson("update-pending.json");
-    if (!pend || !pend.to) return;
+    if (!pend || !pend.to) {                             // a version waiting when the app starts: install it now (the start is the quiet moment)
+      await check();
+      if (st.ready) { log(`${st.ready.version} waiting at start: installing`); asked = st.ready.version; install(); }
+      return;
+    }
     if (pend.to !== VERSION) return;                    // not the new version (the guard already went back)
+    // 1) the app itself is back: tell the guard at once (the restart time is measured here)
     const checks = { app: true, page: !!document.getElementById("presets"), engine: false, play: false };
+    if (!U.passed(checks)) { log(`${VERSION} check failed: ${JSON.stringify(checks)}`); return; }   // the guard will roll back
+    const secs = pend.at ? Math.max(0.1, (Date.now() - pend.at) / 1000).toFixed(1) : "";
+    await writeJson("update-ok.json", { version: VERSION, at: Date.now(), checks });
+    await writeJson("update-pending.json", {});
+    st.note = `Updated to ${VERSION}${secs ? ` in ${secs} s` : ""} · checking engine and PLAY…`; paint();
+    try {                                                 // file the drop folder away only if it holds THIS version (a newer one stays offered)
+      const f = JSON.parse(await Neutralino.filesystem.readFile(`${await dropFs()}/update.json`));
+      if (f.version === VERSION) await sh(U.fileAway({ dropDir: await dropDir(), version: VERSION }));
+    } catch (e) {}
+    // 2) then the engine and PLAY (only reported: Docker being slow or off is not the app's fault)
     try { checks.engine = !!(await engine("status")); } catch (e) {}
     try {
       const t = await engine("tv local");
       const r = await sh(`curl.exe -s -o NUL -w "%{http_code}" --max-time 10 "${t.url}"`);
       checks.play = (r.stdOut || "").trim() === "200";
     } catch (e) {}
-    if (!U.passed(checks)) { log(`${VERSION} check failed: ${JSON.stringify(checks)}`); return; }   // the guard will roll back
-    await writeJson("update-ok.json", { version: VERSION, at: Date.now(), checks });
-    await writeJson("update-pending.json", {});
-    try { await sh(U.fileAway({ dropDir: await dropDir(), version: VERSION })); } catch (e) {}   // not offered again
-    const secs = pend.at ? Math.max(0.1, (Date.now() - pend.at) / 1000).toFixed(1) : "";
-    log(`${VERSION} passed its check${secs ? ` (${secs} s)` : ""}: ${U.checkLine(checks)}`);
+    log(`${VERSION} passed its check${secs ? ` (back in ${secs} s)` : ""}: ${U.checkLine(checks)}`);
     st.note = `Updated to ${VERSION}${secs ? ` in ${secs} s` : ""} · ${U.checkLine(checks)}`; paint();
   }
 

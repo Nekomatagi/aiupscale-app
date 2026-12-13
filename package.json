@@ -1,6 +1,6 @@
 {
   "name": "aiupscale-app",
-  "version": "0.19.2",
+  "version": "0.19.5",
   "private": true,
   "description": "AiUpScale desktop app for Windows: control the AI video engine and watch your library.",
   "license": "SEE LICENSE IN LICENSE",

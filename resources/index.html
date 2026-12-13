@@ -9,6 +9,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
     </button></span>
   </div>
+  <p class="ver top" id="ver"></p>
   <div class="upd" id="upd" hidden></div>
   <p class="kick">Sharper and smoother. The scene stays as it is.</p>
   <h1>AiUpScale</h1>
@@ -43,6 +44,11 @@
     <div id="ph" class="tgrow" style="margin-top:8px"><div class="tgtxt"><b>Watch on your phone</b><span>Checking Tailscale…</span></div></div>
   </section>
 
+  <section id="devWrap">
+    <div class="row-head"><h2>Devices</h2><span class="hint">Only these can use PLAY. This PC always can.</span></div>
+    <div id="devs"><p class="hint">Loading…</p></div>
+  </section>
+
   <section>
     <div class="row-head"><h2>This PC</h2><span class="hint" id="perfHint"></span></div>
     <div class="perf" id="perf"></div>
@@ -50,7 +56,6 @@
     <p class="perf-note">Live usage can take a moment to appear. The GPU layer starts with each new video.</p>
   </section>
 
-  <p class="ver" id="ver"></p>
 </div>
 <div class="dialog" id="gameDlg" hidden><div class="dlg-card">
   <h3>Gaming mode</h3>

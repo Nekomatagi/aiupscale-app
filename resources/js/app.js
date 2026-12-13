@@ -113,6 +113,10 @@ function drawPresets(p) {
     $("presets").appendChild(b);
   }
 }
+function finAtFull(t) {                 // "13 Dec 09:09": always the date, so "updated" is clear
+  const d = new Date(t * 1000);
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + d.toTimeString().slice(0, 5);
+}
 function finAt(t) {                     // "16:01" today, "8 Dec 16:01" before
   const d = new Date(t * 1000), n = new Date(), hhmm = d.toTimeString().slice(0, 5);
   return d.toDateString() === n.toDateString() ? hhmm : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + " " + hhmm;
@@ -277,7 +281,9 @@ function paint() {
       <span class="acts"><button class="act star${d.star ? " on" : ""}${pend(d.id, "star")}" data-a="star" data-n="${esc(d.id)}" data-v="${d.star ? "off" : "on"}" title="${d.star ? "Kept: the original is never moved to the trash. Click to undo." : "Keep the original for good (never moved to the trash)"}">★</button><button class="act" data-a="open" data-f="${esc(d.file)}">Open</button><button class="act${pend(d.id, "redo")}" data-a="redo" data-n="${esc(d.id)}" title="Same settings, latest engine, end of the queue">Redo</button></span></div></div>`).join("")
     + (s.failed ? `<p class="sub" style="color:var(--warn)">${s.failed} file${s.failed > 1 ? "s" : ""} failed · see ${esc(inbDir())}\\_failed</p>` : "");
   $("doneWrap").hidden = false;
-  $("ver").textContent = `AiUpScale ${VERSION} · Videos ${s.used_gb} of ${s.budget_gb} GB · Engine ${s.engine_gb ?? "?"} of ${s.engine_budget_gb ?? 75} GB`;
+  { const pl = s.play, b = $("watchBtn");     // 0.19.5: hover the Watch button -> which PLAY is installed, and when
+    b.title = pl && pl.version ? `AiUpScale PLAY ${pl.version} · updated ${pl.updated ? finAtFull(pl.updated) : "?"}` : "Watch your library on this PC"; }
+  $("ver").textContent = `App ${VERSION}${s.play && s.play.version ? ` · Engine & PLAY ${s.play.version}` : ""} · Videos ${s.used_gb} of ${s.budget_gb} GB · AI models ${s.engine_gb ?? "?"} of ${s.engine_budget_gb ?? 75} GB`;
   const full = s.used_gb > s.budget_gb ? "Video folder is over its 50 GB budget. Work is paused."
     : (s.engine_gb > s.engine_budget_gb ? `Engine disk is over ${s.engine_budget_gb} GB. Work is paused.` : "");
   if (full) $("msg").textContent = full;
@@ -779,3 +785,29 @@ $("qrClose").onclick = () => { $("qrDlg").hidden = true; };
 $("qrCopy").onclick = () => { const b = $("qrCopy"); b.classList.add("pend");
   Neutralino.clipboard.writeText($("qrUrl").textContent).then(() => { b.textContent = "Copied ✓"; }).catch(() => { b.textContent = "Couldn't copy. Select the link above."; }).finally(() => b.classList.remove("pend")); };
 let phLast = Date.now(); setInterval(() => { if (phWork) return; const every = phoneNet.state === "ready" ? 600e3 : 60e3; if (Date.now() - phLast >= every) { phLast = Date.now(); setupPhone(); } }, 15e3);
+
+
+// ---- Devices (app 0.19.3): who may use PLAY. New ones wait here; only this PC can let them in. ----
+let devWork = "";
+function devAgo(t) { if (!t) return "never"; const s = Date.now() / 1000 - t; return s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; }
+async function devices() {
+  let r; try { r = await engine("devices"); } catch (e) { return; }
+  const list = (r && r.devices) || [], box = $("devs");
+  if (!list.length) { box.innerHTML = `<p class="hint">No phone or other device has used PLAY yet.</p>`; return; }
+  box.innerHTML = list.map((d) => {
+    const c = d.counts || {}, st = d.state, k = esc(d.ip);
+    const tag = st === "allowed" ? `<span class="dtag ok">Allowed</span>` : st === "blocked" ? `<span class="dtag no">Blocked</span>` : `<span class="dtag wait">Waiting for you</span>`;
+    const btn = (a, label, blue) => `<button class="act${blue ? " blue" : ""}${devWork === a + k ? " pend" : ""}" data-dev="${a}" data-ip="${k}">${label}</button>`;
+    return `<div class="item dev ${st}"><div class="dl"><b>${esc(d.name || "Device")}</b> ${tag}
+      <span class="hint">${k} · ${esc(d.ua || "?")}${d.login ? " · " + esc(d.login) : ""} · last ${devAgo(d.last)}</span>
+      <span class="hint">looked ${c.look || 0} · played ${c.use || 0} · copied ${c.copy || 0}</span></div>
+      <div class="da">${st !== "allowed" ? btn("allow", "Allow", true) : ""}${st !== "blocked" ? btn("block", "Block") : ""}</div></div>`;
+  }).join("");
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-dev]"); if (!b) return;
+  const a = b.dataset.dev, ip = b.dataset.ip; devWork = a + ip; b.classList.add("pend");
+  try { await engine(`devices ${a} ${ip}`); } catch (e2) {}
+  devWork = ""; devices();
+});
+setTimeout(devices, 3000); setInterval(devices, 30e3);
